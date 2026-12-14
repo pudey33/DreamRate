@@ -150,11 +150,11 @@
                         bind:value={content}
                         placeholder="Describe your dream in detail..."
                         rows="6"
-                        maxlength="2000"
+                        maxlength="20000"
                         disabled={loading}
                         required
                     ></textarea>
-                    <div class="char-count">{content.length}/2000</div>
+                    <div class="char-count">{content.length}/20000</div>
                 </div>
                 
                 <div class="form-group">
