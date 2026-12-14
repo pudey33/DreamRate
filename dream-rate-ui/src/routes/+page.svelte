@@ -290,8 +290,12 @@
             </button>
             <span class="mobile-title mobile-only">Dream Rater</span>
             {#if !$user}
-                <button class="login-btn" on:click={() => showLoginModal = true}>
-                    Login
+                <button class="login-icon-btn mobile-only" aria-label="Log in" title="Log in" on:click={() => showLoginModal = true}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                        <polyline points="10 17 15 12 10 7" />
+                        <line x1="15" y1="12" x2="3" y2="12" />
+                    </svg>
                 </button>
             {/if}
         </div>
@@ -390,31 +394,14 @@
         overflow: hidden;
     }
     
+    /* Only holds the mobile menu button and title, so it is hidden on desktop (see the mobile media query) */
     .content-header {
         padding: var(--spacing);
         border-bottom: 1px solid var(--border-color);
-        display: flex;
+        display: none;
         justify-content: flex-end;
         align-items: center;
         min-height: 60px;
-    }
-    
-    .login-btn {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border: none;
-        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
-        border-radius: var(--rad);
-        font-size: var(--normal);
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
-    }
-    
-    .login-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
     }
     
     .content-main {
@@ -610,6 +597,7 @@
         }
         
         .content-header {
+            display: flex;
             position: sticky;
             top: 0;
             width: 100%;
@@ -655,7 +643,8 @@
             box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
         }
         
-        .menu-btn.mobile-only {
+        .menu-btn.mobile-only,
+        .login-icon-btn.mobile-only {
             display: flex;
             align-items: center;
             justify-content: center;
