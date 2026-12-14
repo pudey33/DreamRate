@@ -106,6 +106,7 @@ CREATE TABLE reviews (
   ethics_rating INTEGER CHECK (ethics_rating IS NULL OR ethics_rating BETWEEN 1 AND 10),
   creativity_rating INTEGER CHECK (creativity_rating IS NULL OR creativity_rating BETWEEN 1 AND 10),
   writing_rating INTEGER CHECK (writing_rating IS NULL OR writing_rating BETWEEN 1 AND 10),
+  interpretation TEXT,                  -- Optional dream interpretation (1-2000 chars); NULL = none
   edited_at TIMESTAMPTZ,                -- Set by trigger when edited; NULL = never edited
   
   -- Prevent duplicate reviews
@@ -203,7 +204,9 @@ CREATE TABLE profiles (
 );
 ```
 
-Planned (not yet created): `username`, `avatar_url`, `bio`.
+`bio` (plain-text "About Me", 1-500 chars, NULL = none) is added by `dream-rate-api/profile-bio.sql`, which also adds a trigger that keeps `updated_at` current. Users edit their own `display_name` and `bio` through `ProfileModal`.
+
+Planned (not yet created): `username`, `avatar_url`.
 
 #### Review authors and edited markers
 

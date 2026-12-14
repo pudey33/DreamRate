@@ -101,6 +101,15 @@ export const auth = {
     return data
   },
 
+  // Keep the display name in auth metadata in sync with profiles.display_name.
+  // The sidebar's "Welcome back" reads it from there. Updating it fires onAuthStateChange, so the user store refreshes.
+  async updateDisplayName(displayName: string) {
+    const { error } = await supabase.auth.updateUser({
+      data: { display_name: displayName }
+    })
+    if (error) throw error
+  },
+
   // Sign out
   async signOut() {
     const { error } = await supabase.auth.signOut()

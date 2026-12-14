@@ -11,6 +11,7 @@
     import Toast from '../../../components/Toast.svelte';
     import Tag from '../../../components/Tag.svelte';
     import EditedMark from '../../../components/EditedMark.svelte';
+    import AuthorLink from '../../../components/AuthorLink.svelte';
     import LoginModal from '../../../components/LoginModal.svelte';
     import DreamEntryModal from '../../../components/DreamEntryModal.svelte';
     
@@ -201,7 +202,7 @@
                     </div>
                     <div class="dream-meta">
                         <span class="dream-date">
-                            <span class="dream-author">{getAuthorName(dreamData)}</span> ·
+                            <span class="dream-author"><AuthorLink userId={dreamData.created_by} name={getAuthorName(dreamData)} linkable={Boolean(dreamData.profiles)} /></span> ·
                             {new Date(dreamData.created_at).toLocaleDateString('en-US', { 
                                 year: 'numeric', 
                                 month: 'long', 

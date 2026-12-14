@@ -125,6 +125,37 @@ const myReviews = await getUserReviews('user-uuid-here')
 
 ---
 
+### Homepage infinite scroll
+
+The homepage feed is paged with two queries instead of `getDreamsWithReviews` (which is no longer used by the homepage):
+
+#### `getShuffledDreamIds(userId): Promise<number[]>`
+Returns the IDs of every dream by other users (all dreams for guests), freshly shuffled with Fisher-Yates. IDs are fetched in chunks of 1000 because Supabase caps responses at 1000 rows.
+
+#### `getDreamsByIds(ids: number[])`
+Loads dreams with their reviews and author/reviewer names for a batch of IDs, returned in the same order as `ids`. Dreams deleted since the ID list was loaded are skipped.
+
+```typescript
+const ids = await getShuffledDreamIds(user?.id)   // once per feed load
+const page1 = await getDreamsByIds(ids.slice(0, 10))
+const page2 = await getDreamsByIds(ids.slice(10, 20)) // no duplicates across pages
+```
+
+The page keeps the ID list in memory and loads the next 10 when a sentinel at the bottom of the feed scrolls into view (`IntersectionObserver`). The feed resets on login/logout and after posting a dream.
+
+---
+
+### Profiles
+
+- `getProfile(userId): Promise<Profile | null>` - the user's profile row (`display_name`, `bio`, `created_at`), or `null` if none.
+- `updateProfile(userId, { display_name, bio })` (mutation) - updates the caller's own profile; RLS blocks other users. Store an empty bio as `null`.
+- `getDreamsByAuthor(authorId, from, count)` - one author's dreams, newest first, with reviews and names embedded. Returns `{ dreams, total }` so the UI knows when to stop paging.
+- `auth.updateDisplayName(name)` - copies the display name into auth metadata so the sidebar greeting stays in sync. `profiles` remains the source of truth.
+
+Requires `dream-rate-api/profile-bio.sql`.
+
+---
+
 ### Author display names and edited markers
 
 `getDreamsWithReviews`, `getDreamById`, `getDreamWithReviews` and `searchDreams` embed the author's profile on each dream and on each review:
@@ -243,6 +274,7 @@ Creates a new review for a dream.
 **Parameters** (as object):
 - `dream_id` - ID of the dream being reviewed
 - `review` - Text review/comment
+- `interpretation` - Optional reviewer interpretation of the dream (max 2000 characters). Pass `null` or omit it for none
 - `overall_rating` - Required rating (1-10)
 - `ethics_rating` - Optional ethics rating (1-10)
 - `creativity_rating` - Optional creativity rating (1-10)

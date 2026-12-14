@@ -2,6 +2,7 @@
     import { getAuthorName } from '../lib/supabase/types';
     import type { Review } from '../lib/supabase/types';
     import EditedMark from './EditedMark.svelte';
+    import AuthorLink from './AuthorLink.svelte';
     
     export let review: Review;
     export let compact: boolean = false;
@@ -53,7 +54,7 @@
             </div>
         </div>
         <div class="review-date">
-            <span class="review-author">{getAuthorName(review)}</span>
+            <span class="review-author"><AuthorLink userId={review.created_by} name={getAuthorName(review)} linkable={Boolean(review.profiles)} /></span>
             <span aria-hidden="true">·</span>
             <span class="review-when">{formatDate(review.created_at)}<EditedMark editedAt={review.edited_at} align="end" /></span>
         </div>
@@ -62,6 +63,15 @@
     <div class="review-content" class:truncated={compact}>
         <p>{review.content}</p>
     </div>
+    
+    {#if review.interpretation}
+        <div class="interpretation">
+            <div class="interpretation-label">Interpretation</div>
+            <div class="review-content" class:truncated={compact}>
+                <p>{review.interpretation}</p>
+            </div>
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -152,6 +162,23 @@
     
     .review-content p {
         margin: 0;
+    }
+    
+    .interpretation .review-content p {
+        white-space: pre-wrap;
+    }
+    
+    .interpretation {
+        margin-top: var(--spacing);
+        padding-top: var(--spacing);
+        border-top: 1px dashed var(--border-color);
+    }
+    
+    .interpretation-label {
+        font-size: var(--smaller);
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: calc(var(--spacing) / 4);
     }
     
     .review-content.truncated p {

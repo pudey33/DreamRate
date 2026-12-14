@@ -151,6 +151,30 @@ $: isOwner = currentUserId && dream?.created_by && currentUserId === dream.creat
 
 ---
 
+### ProfileModal
+
+**File**: `src/components/ProfileModal.svelte`
+
+**Purpose**: Lets a logged-in user edit their display name (2-50 characters) and About Me bio (up to 500 characters). Props: `show`. Events: `success`, `close`. Opened from the sidebar's profile menu ("Edit Profile") and the Edit Profile button on the user's own profile page.
+
+---
+
+### AuthorLink
+
+**File**: `src/components/AuthorLink.svelte`
+
+**Purpose**: Shows an author's name as a link to `/profile/[id]`. Props: `userId`, `name`, `linkable`. Renders plain text when there is no profile (e.g. seed dreams). Used in `DreamFeedCard`, `ReviewCard` and the dream detail page.
+
+---
+
+### Profile page
+
+**File**: `src/routes/profile/[id]/+page.svelte`
+
+Public page for an author: initial avatar, display name, member-since date, dream count, About Me, and their dreams as `DreamFeedCard`s (`showAuthor={false}`), loaded 10 at a time. On your own profile it shows an Edit Profile button. Unknown or malformed IDs show "Profile not found". `toFeedItem` (shared with the homepage) lives in `src/lib/feed.ts`.
+
+---
+
 ### EditedMark
 
 **File**: `src/components/EditedMark.svelte`

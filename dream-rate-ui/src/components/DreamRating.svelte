@@ -13,11 +13,15 @@
     let creativityRating: number | null = null;
     let writingRating: number | null = null;
     let reviewText: string = '';
+    let interpretationText: string = '';
     
-    // Validation
+    const INTERPRETATION_MAX = 2000;
+    
+    // Validation (interpretation is optional)
     $: isValid = overallRating > 0 && reviewText.trim().length >= 65;
     $: charCount = reviewText.trim().length;
     $: charsNeeded = Math.max(0, 65 - charCount);
+    $: interpretationCount = interpretationText.length;
     
     // Star rating helper
     function setRating(type: 'overall' | 'ethics' | 'creativity' | 'writing', value: number) {
@@ -46,7 +50,8 @@
             ethics_rating: ethicsRating,
             creativity_rating: creativityRating,
             writing_rating: writingRating,
-            content: reviewText.trim() || ''
+            content: reviewText.trim() || '',
+            interpretation: interpretationText.trim() || null
         });
         
         // Reset form
@@ -64,6 +69,7 @@
         creativityRating = null;
         writingRating = null;
         reviewText = '';
+        interpretationText = '';
     }
 </script>
 
@@ -189,6 +195,26 @@
                     Need {charsNeeded} more character{charsNeeded !== 1 ? 's' : ''}
                 </div>
             {/if}
+        </div>
+        
+        <!-- Dream Interpretation (Optional) -->
+        <div class="review-section">
+            <div class="review-header">
+                <label class="rating-label" for="interpretation-text">
+                    Dream Interpretation
+                    <span class="optional-hint">(optional)</span>
+                </label>
+                <div class="char-counter">
+                    {interpretationCount}/{INTERPRETATION_MAX}
+                </div>
+            </div>
+            <textarea
+                id="interpretation-text"
+                bind:value={interpretationText}
+                placeholder="What do you think this dream means?"
+                rows="3"
+                maxlength={INTERPRETATION_MAX}
+            ></textarea>
         </div>
         
         <!-- Action Buttons -->

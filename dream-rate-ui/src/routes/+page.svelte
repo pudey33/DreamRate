@@ -1,12 +1,15 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import DreamFeedCard from '../components/DreamFeedCard.svelte';
     import DreamSearch from '../components/DreamSearch.svelte';
     import LoginModal from '../components/LoginModal.svelte';
     import DreamEntryModal from '../components/DreamEntryModal.svelte';
+    import ProfileModal from '../components/ProfileModal.svelte';
     import Sidebar from '../components/Sidebar.svelte';
     import Toast from '../components/Toast.svelte';
     import { user, auth, loading as authLoading, permissions } from '../lib/auth';
-    import { getDreamsWithReviews } from '../lib/supabase/queries';
+    import { getShuffledDreamIds, getDreamsByIds } from '../lib/supabase/queries';
+    import { toFeedItem } from '../lib/feed';
     import type { Dream } from '../lib/supabase/types';
     
     const taglines = [
@@ -22,6 +25,7 @@
     
     let showLoginModal = false;
     let showDreamEntryModal = false;
+    let showProfileModal = false;
     let pendingDreamEntry = false;
     let selectedDream: any = null;
     let sidebarRef: any; // Reference to sidebar component
@@ -38,6 +42,19 @@
     let loading = true;
     let error: string | null = null;
     let lastFetchedForUser: string | null | undefined = undefined;
+    
+    // Infinite scroll: a shuffled list of every dream ID, loaded PAGE_SIZE at a time
+    const PAGE_SIZE = 10;
+    let shuffledIds: number[] = [];
+    let nextIndex = 0;
+    let loadingMore = false;
+    let loadMoreError = false;
+    let feedGeneration = 0; // bumped on every reset so late responses from an old feed are ignored
+    let feedEl: HTMLElement | undefined;
+    let sentinelEl: HTMLElement | undefined;
+    let observer: IntersectionObserver | undefined;
+    
+    $: hasMore = nextIndex < shuffledIds.length;
     
     // Sidebar event handlers
     function handleSidebarLogout() {
@@ -90,6 +107,17 @@
         showSuccessToast('Dream shared successfully! 🌟');
     }
     
+    function handleSidebarEditProfile() {
+        drawerOpen = false;
+        showProfileModal = true;
+    }
+    
+    function handleProfileSuccess() {
+        // Dreams and reviews show the author's name from the profile, so reload the feed to pick up a new name
+        fetchRandomDreams();
+        showSuccessToast('Profile updated! ✨');
+    }
+    
     // Toast helper functions
     function showSuccessToast(message: string) {
         toastMessage = message;
@@ -139,32 +167,87 @@
         };
     }
     
-    // Fetch random dreams with reviews from Supabase
+
+    
+    // Load the next page of the shuffled feed. Safe to call repeatedly (e.g. from the scroll observer).
+    async function loadMoreDreams() {
+        if (loading || loadingMore || !hasMore) return;
+        
+        const generation = feedGeneration;
+        const batch = shuffledIds.slice(nextIndex, nextIndex + PAGE_SIZE);
+        loadingMore = true;
+        loadMoreError = false;
+        
+        try {
+            const dreams = await getDreamsByIds(batch);
+            if (generation !== feedGeneration) return; // the feed was reset while this was loading
+            transformedDreams = [...transformedDreams, ...dreams.map(toFeedItem)];
+            nextIndex += batch.length;
+        } catch (err) {
+            if (generation !== feedGeneration) return;
+            console.error('Error loading more dreams:', err);
+            loadMoreError = true;
+        } finally {
+            if (generation === feedGeneration) loadingMore = false;
+        }
+    }
+    
+    // (Re)start the feed: shuffle all dream IDs, then load the first page
     async function fetchRandomDreams() {
         if (!$permissions.canViewDreams) return;
         
+        const generation = ++feedGeneration;
         loading = true;
+        loadingMore = false;
+        loadMoreError = false;
         error = null;
         
         try {
-            const dreamsWithReviews = await getDreamsWithReviews($user?.id ?? null, 10);
-            if (dreamsWithReviews) {
-                transformedDreams = dreamsWithReviews.map((item: any) => ({
-                    dream: item,
-                    reviews: item.reviews || [],
-                    reviewCount: item.reviews?.length || 0,
-                    averageRating: item.reviews?.length > 0
-                        ? item.reviews.reduce((sum: number, r: any) => sum + r.overall_rating, 0) / item.reviews.length
-                        : 0
-                }));
-            }
+            const ids = await getShuffledDreamIds($user?.id ?? null);
+            if (generation !== feedGeneration) return;
+            
+            const firstBatch = ids.slice(0, PAGE_SIZE);
+            const dreams = await getDreamsByIds(firstBatch);
+            if (generation !== feedGeneration) return;
+            
+            shuffledIds = ids;
+            nextIndex = firstBatch.length;
+            transformedDreams = dreams.map(toFeedItem);
         } catch (err) {
+            if (generation !== feedGeneration) return;
             console.error('Error fetching dreams:', err);
             error = 'Failed to load dreams. Please try again.';
         } finally {
-            loading = false;
+            if (generation === feedGeneration) loading = false;
         }
     }
+    
+    // Watch the sentinel at the bottom of the feed; when it scrolls into view, load the next page.
+    // The root is the scrolling feed container, and rootMargin starts loading a bit early.
+    function connectObserver(feed: HTMLElement | undefined, sentinel: HTMLElement | undefined) {
+        observer?.disconnect();
+        observer = undefined;
+        if (!feed || !sentinel || typeof IntersectionObserver === 'undefined') return;
+        
+        observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) loadMoreDreams();
+            },
+            { root: feed, rootMargin: '0px 0px 400px 0px' }
+        );
+        observer.observe(sentinel);
+    }
+    
+    $: connectObserver(feedEl, sentinelEl);
+    
+    // A short first page may not fill the screen, which would leave the sentinel visible and never
+    // re-fire. After each page lands, load another if the sentinel is still in view.
+    $: if (observer && sentinelEl && !loading && !loadingMore && !loadMoreError && hasMore) {
+        observer.unobserve(sentinelEl);
+        observer.observe(sentinelEl);
+    }
+    
+    onDestroy(() => observer?.disconnect());
     
     // Load dreams once auth state resolves and re-fetch if user logs in or out
     $: if (!$authLoading) {
@@ -203,6 +286,7 @@
         on:login={() => { drawerOpen = false; showLoginModal = true; }}
         on:logout={() => { drawerOpen = false; handleSidebarLogout(); }}
         on:showDreamEntry={handleSidebarShowDreamEntry}
+        on:editProfile={handleSidebarEditProfile}
         on:dreamSelect={handleSidebarDreamSelect}
     />
     <div class="content">
@@ -212,8 +296,12 @@
             </button>
             <span class="mobile-title mobile-only">Dream Rater</span>
             {#if !$user}
-                <button class="login-btn" on:click={() => showLoginModal = true}>
-                    Login
+                <button class="login-icon-btn mobile-only" aria-label="Log in" title="Log in" on:click={() => showLoginModal = true}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                        <polyline points="10 17 15 12 10 7" />
+                        <line x1="15" y1="12" x2="3" y2="12" />
+                    </svg>
                 </button>
             {/if}
         </div>
@@ -239,7 +327,7 @@
                     <p>Be the first to share a dream with the community!</p>
                 </div>
             {:else}
-                <div class="dreams-feed">
+                <div class="dreams-feed" bind:this={feedEl}>
                     <div class="feed-header">
                         <h2>Dream Rater</h2>
                         <p>{tagline}</p>
@@ -262,6 +350,17 @@
                             />
                         {/each}
                     </div>
+                    
+                    <div class="feed-footer" bind:this={sentinelEl}>
+                        {#if loadingMore}
+                            <div class="loading-spinner small" role="status" aria-label="Loading more dreams"></div>
+                        {:else if loadMoreError}
+                            <p>Couldn't load more dreams.</p>
+                            <button class="retry-btn" on:click={loadMoreDreams}>Try Again</button>
+                        {:else if !hasMore}
+                            <p>You've reached the end of the dreams. 💤</p>
+                        {/if}
+                    </div>
                 </div>
             {/if}
         </div>
@@ -278,6 +377,12 @@
     show={showDreamEntryModal} 
     on:close={() => showDreamEntryModal = false}
     on:success={handleDreamEntrySuccess}
+/>
+
+<ProfileModal
+    bind:show={showProfileModal}
+    on:close={() => showProfileModal = false}
+    on:success={handleProfileSuccess}
 />
 
 <Toast 
@@ -301,31 +406,14 @@
         overflow: hidden;
     }
     
+    /* Only holds the mobile menu button and title, so it is hidden on desktop (see the mobile media query) */
     .content-header {
         padding: var(--spacing);
         border-bottom: 1px solid var(--border-color);
-        display: flex;
+        display: none;
         justify-content: flex-end;
         align-items: center;
         min-height: 60px;
-    }
-    
-    .login-btn {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border: none;
-        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
-        border-radius: var(--rad);
-        font-size: var(--normal);
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
-    }
-    
-    .login-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
     }
     
     .content-main {
@@ -481,6 +569,30 @@
         gap: calc(var(--spacing) * 3);
     }
     
+    .feed-footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--spacing);
+        min-height: 80px;
+        padding: calc(var(--spacing) * 2) 0;
+        color: var(--text-muted);
+        text-align: center;
+    }
+    
+    .feed-footer p {
+        margin: 0;
+        font-size: var(--normal);
+    }
+    
+    .loading-spinner.small {
+        width: 28px;
+        height: 28px;
+        border-width: 3px;
+        margin-bottom: 0;
+    }
+    
     /* Mobile-only controls are hidden on desktop */
     .mobile-only {
         display: none;
@@ -497,6 +609,7 @@
         }
         
         .content-header {
+            display: flex;
             position: sticky;
             top: 0;
             width: 100%;
@@ -542,7 +655,8 @@
             box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
         }
         
-        .menu-btn.mobile-only {
+        .menu-btn.mobile-only,
+        .login-icon-btn.mobile-only {
             display: flex;
             align-items: center;
             justify-content: center;
