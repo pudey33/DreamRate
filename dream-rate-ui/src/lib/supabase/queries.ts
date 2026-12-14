@@ -1,6 +1,17 @@
 import { supabase } from './client.js'
 import type { Dream, Review } from './types.js'
 
+// Unbiased Fisher-Yates shuffle (returns a new array).
+// Don't use sort(() => Math.random() - 0.5): it is a biased shuffle that favors the original order.
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return result
+}
+
 // Dream
 export async function getUserDreams(userId: string): Promise<Dream[]> {
   const { data, error } = await supabase
@@ -31,8 +42,7 @@ export async function getRandomDreams(userId: string | null | undefined, count: 
   
   // Randomize the results client-side and return the requested count
   if (data && data.length > 0) {
-    const shuffled = data.sort(() => Math.random() - 0.5)
-    return shuffled.slice(0, count) as Dream[]
+    return shuffle(data).slice(0, count) as Dream[]
   }
   
   return data as Dream[]
@@ -58,8 +68,7 @@ export async function getDreamsWithReviews(userId: string | null | undefined, co
   
   // Randomize and return
   if (data && data.length > 0) {
-    const shuffled = data.sort(() => Math.random() - 0.5)
-    return shuffled.slice(0, count)
+    return shuffle(data).slice(0, count)
   }
   
   return data
