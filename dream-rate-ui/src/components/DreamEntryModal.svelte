@@ -1,9 +1,12 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
-    import { submitDream } from '../lib/supabase/mutations';
+    import { submitDream, updateDream } from '../lib/supabase/mutations';
     import { user } from '../lib/auth';
+    import type { Dream } from '../lib/supabase/types';
     
     export let show = false;
+    // When provided, the modal edits this dream instead of creating a new one
+    export let dream: Dream | null = null;
     
     const dispatch = createEventDispatcher();
     
@@ -13,6 +16,31 @@
     let tags: string[] = [];
     let loading = false;
     let error = '';
+    let wasEditing = false;
+    
+    $: isEditing = dream !== null;
+    
+    // Populate the form each time the modal opens (or the dream changes) in edit mode
+    $: if (show) syncForm(dream);
+    
+    function syncForm(target: Dream | null) {
+        if (target) {
+            title = target.title;
+            content = target.content;
+            tags = Array.isArray(target.tags) ? [...target.tags] : [];
+            tagInput = '';
+            error = '';
+            wasEditing = true;
+        } else if (wasEditing) {
+            // Don't leak edited values into the "new dream" form
+            title = '';
+            content = '';
+            tags = [];
+            tagInput = '';
+            error = '';
+            wasEditing = false;
+        }
+    }
     
     function addTag() {
         const trimmedTag = tagInput.trim().toLowerCase();
@@ -59,13 +87,17 @@
         error = '';
         
         try {
-            await submitDream(title.trim(), content.trim(), tags.length > 0 ? tags : undefined);
-            
-            // Reset form
-            title = '';
-            content = '';
-            tags = [];
-            tagInput = '';
+            if (dream) {
+                await updateDream(dream.id, title.trim(), content.trim(), tags.length > 0 ? tags : null);
+            } else {
+                await submitDream(title.trim(), content.trim(), tags.length > 0 ? tags : undefined);
+                
+                // Reset form
+                title = '';
+                content = '';
+                tags = [];
+                tagInput = '';
+            }
             
             // Close modal and notify parent
             show = false;
@@ -125,7 +157,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <div class="modal-content" on:click|stopPropagation role="document">
             <div class="modal-header">
-                <h2>Write Your Dream</h2>
+                <h2>{isEditing ? 'Edit Your Dream' : 'Write Your Dream'}</h2>
                 <button class="close-btn" on:click={handleClose} disabled={loading}>×</button>
             </div>
             
@@ -219,9 +251,9 @@
                     >
                         {#if loading}
                             <span class="loading-spinner"></span>
-                            Sharing...
+                            {isEditing ? 'Saving...' : 'Sharing...'}
                         {:else}
-                            Share Dream
+                            {isEditing ? 'Save Changes' : 'Share Dream'}
                         {/if}
                     </button>
                 </div>
