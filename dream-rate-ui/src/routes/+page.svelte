@@ -4,10 +4,12 @@
     import DreamSearch from '../components/DreamSearch.svelte';
     import LoginModal from '../components/LoginModal.svelte';
     import DreamEntryModal from '../components/DreamEntryModal.svelte';
+    import ProfileModal from '../components/ProfileModal.svelte';
     import Sidebar from '../components/Sidebar.svelte';
     import Toast from '../components/Toast.svelte';
     import { user, auth, loading as authLoading, permissions } from '../lib/auth';
     import { getShuffledDreamIds, getDreamsByIds } from '../lib/supabase/queries';
+    import { toFeedItem } from '../lib/feed';
     import type { Dream } from '../lib/supabase/types';
     
     const taglines = [
@@ -23,6 +25,7 @@
     
     let showLoginModal = false;
     let showDreamEntryModal = false;
+    let showProfileModal = false;
     let pendingDreamEntry = false;
     let selectedDream: any = null;
     let sidebarRef: any; // Reference to sidebar component
@@ -104,6 +107,17 @@
         showSuccessToast('Dream shared successfully! 🌟');
     }
     
+    function handleSidebarEditProfile() {
+        drawerOpen = false;
+        showProfileModal = true;
+    }
+    
+    function handleProfileSuccess() {
+        // Dreams and reviews show the author's name from the profile, so reload the feed to pick up a new name
+        fetchRandomDreams();
+        showSuccessToast('Profile updated! ✨');
+    }
+    
     // Toast helper functions
     function showSuccessToast(message: string) {
         toastMessage = message;
@@ -153,16 +167,7 @@
         };
     }
     
-    function toFeedItem(item: any) {
-        return {
-            dream: item,
-            reviews: item.reviews || [],
-            reviewCount: item.reviews?.length || 0,
-            averageRating: item.reviews?.length > 0
-                ? item.reviews.reduce((sum: number, r: any) => sum + r.overall_rating, 0) / item.reviews.length
-                : 0
-        };
-    }
+
     
     // Load the next page of the shuffled feed. Safe to call repeatedly (e.g. from the scroll observer).
     async function loadMoreDreams() {
@@ -281,6 +286,7 @@
         on:login={() => { drawerOpen = false; showLoginModal = true; }}
         on:logout={() => { drawerOpen = false; handleSidebarLogout(); }}
         on:showDreamEntry={handleSidebarShowDreamEntry}
+        on:editProfile={handleSidebarEditProfile}
         on:dreamSelect={handleSidebarDreamSelect}
     />
     <div class="content">
@@ -371,6 +377,12 @@
     show={showDreamEntryModal} 
     on:close={() => showDreamEntryModal = false}
     on:success={handleDreamEntrySuccess}
+/>
+
+<ProfileModal
+    bind:show={showProfileModal}
+    on:close={() => showProfileModal = false}
+    on:success={handleProfileSuccess}
 />
 
 <Toast 

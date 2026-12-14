@@ -1,5 +1,5 @@
 import { supabase } from './client.js'
-import type { Dream, Review } from './types.js'
+import type { Dream, Review, Profile } from './types.js'
 
 // Unbiased Fisher-Yates shuffle (returns a new array).
 // Don't use sort(() => Math.random() - 0.5): it is a biased shuffle that favors the original order.
@@ -10,6 +10,36 @@ function shuffle<T>(items: T[]): T[] {
     ;[result[i], result[j]] = [result[j], result[i]]
   }
   return result
+}
+
+// Profile (display name + bio). Returns null if the user has no profile row.
+export async function getProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (error) throw error
+  return data as Profile | null
+}
+
+// One author's dreams, newest first, with reviews and names embedded (for the profile page).
+// Returns the requested slice plus the author's total dream count so the UI knows when to stop paging.
+export async function getDreamsByAuthor(authorId: string, from: number, count: number) {
+  const { data, error, count: total } = await supabase
+    .from('dreams')
+    .select(`
+      *,
+      profiles (display_name),
+      reviews (*, profiles (display_name))
+    `, { count: 'exact' })
+    .eq('created_by', authorId)
+    .order('created_at', { ascending: false })
+    .range(from, from + count - 1)
+
+  if (error) throw error
+  return { dreams: data ?? [], total: total ?? 0 }
 }
 
 // Dream

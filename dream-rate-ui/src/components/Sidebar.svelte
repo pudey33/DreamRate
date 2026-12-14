@@ -100,10 +100,16 @@
         showProfilePopup = !showProfilePopup;
     }
     
-    function handleSettings() {
-        console.log('Settings clicked');
+    function handleMyProfile() {
+        if (!user) return;
         showProfilePopup = false;
-        dispatch('settings');
+        closeDrawer();
+        goto(`/profile/${user.id}`);
+    }
+    
+    function handleEditProfile() {
+        showProfilePopup = false;
+        dispatch('editProfile');
     }
     
     function handleLogout() {
@@ -217,8 +223,11 @@
         
         {#if user && showProfilePopup}
             <div class="profile-popup">
-                <button class="popup-item" on:click={handleSettings}>
-                    <span>Settings</span>
+                <button class="popup-item" on:click={handleMyProfile}>
+                    <span>My Profile</span>
+                </button>
+                <button class="popup-item" on:click={handleEditProfile}>
+                    <span>Edit Profile</span>
                 </button>
                 <button class="popup-item" on:click={handleLogout}>
                     <span>Logout</span>

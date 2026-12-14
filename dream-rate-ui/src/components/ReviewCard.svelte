@@ -2,6 +2,7 @@
     import { getAuthorName } from '../lib/supabase/types';
     import type { Review } from '../lib/supabase/types';
     import EditedMark from './EditedMark.svelte';
+    import AuthorLink from './AuthorLink.svelte';
     
     export let review: Review;
     export let compact: boolean = false;
@@ -53,7 +54,7 @@
             </div>
         </div>
         <div class="review-date">
-            <span class="review-author">{getAuthorName(review)}</span>
+            <span class="review-author"><AuthorLink userId={review.created_by} name={getAuthorName(review)} linkable={Boolean(review.profiles)} /></span>
             <span aria-hidden="true">·</span>
             <span class="review-when">{formatDate(review.created_at)}<EditedMark editedAt={review.edited_at} align="end" /></span>
         </div>

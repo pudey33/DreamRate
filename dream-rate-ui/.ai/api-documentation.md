@@ -145,6 +145,17 @@ The page keeps the ID list in memory and loads the next 10 when a sentinel at th
 
 ---
 
+### Profiles
+
+- `getProfile(userId): Promise<Profile | null>` - the user's profile row (`display_name`, `bio`, `created_at`), or `null` if none.
+- `updateProfile(userId, { display_name, bio })` (mutation) - updates the caller's own profile; RLS blocks other users. Store an empty bio as `null`.
+- `getDreamsByAuthor(authorId, from, count)` - one author's dreams, newest first, with reviews and names embedded. Returns `{ dreams, total }` so the UI knows when to stop paging.
+- `auth.updateDisplayName(name)` - copies the display name into auth metadata so the sidebar greeting stays in sync. `profiles` remains the source of truth.
+
+Requires `dream-rate-api/profile-bio.sql`.
+
+---
+
 ### Author display names and edited markers
 
 `getDreamsWithReviews`, `getDreamById`, `getDreamWithReviews` and `searchDreams` embed the author's profile on each dream and on each review:

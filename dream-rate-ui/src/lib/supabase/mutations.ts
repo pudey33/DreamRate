@@ -1,5 +1,5 @@
 import { supabase } from './client.js'
-import type { Dream, Review } from './types.js'
+import type { Dream, Review, Profile } from './types.js'
 
 // Dream on, supaboi
 export async function submitDream(title: string, content: string, tags?: string[]): Promise<Dream> {
@@ -36,6 +36,22 @@ export async function deleteDream(dreamId: number): Promise<void> {
     .eq('id', dreamId)
   
   if (error) throw error
+}
+
+// Profile. Only the owner can update their own row (enforced by RLS); a missing row returns no data and throws.
+export async function updateProfile(
+  userId: string,
+  profileData: { display_name: string; bio: string | null }
+): Promise<Profile> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(profileData)
+    .eq('id', userId)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data as Profile
 }
 
 // Review

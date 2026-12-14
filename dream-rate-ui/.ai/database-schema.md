@@ -204,7 +204,9 @@ CREATE TABLE profiles (
 );
 ```
 
-Planned (not yet created): `username`, `avatar_url`, `bio`.
+`bio` (plain-text "About Me", 1-500 chars, NULL = none) is added by `dream-rate-api/profile-bio.sql`, which also adds a trigger that keeps `updated_at` current. Users edit their own `display_name` and `bio` through `ProfileModal`.
+
+Planned (not yet created): `username`, `avatar_url`.
 
 #### Review authors and edited markers
 

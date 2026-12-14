@@ -3,6 +3,7 @@
     import Tag from './Tag.svelte';
     import ReviewCard from './ReviewCard.svelte';
     import EditedMark from './EditedMark.svelte';
+    import AuthorLink from './AuthorLink.svelte';
     import { getAuthorName } from '../lib/supabase/types';
     import type { Dream } from '../lib/supabase/types';
     
@@ -10,6 +11,8 @@
     export let reviews: any[] = [];
     export let reviewCount: number = 0;
     export let averageRating: number = 0;
+    // Hide the author byline when every card is by the same person (e.g. on their profile page)
+    export let showAuthor: boolean = true;
     
     // Function to format date
     function formatDate(dateString: string): string {
@@ -63,8 +66,10 @@
         <h2 class="dream-title">{dream.title}</h2>
         <div class="dream-meta">
             <span class="dream-byline">
-                <span class="dream-author">{getAuthorName(dream)}</span>
-                <span aria-hidden="true">·</span>
+                {#if showAuthor}
+                    <span class="dream-author"><AuthorLink userId={dream.created_by} name={getAuthorName(dream)} linkable={Boolean(dream.profiles)} /></span>
+                    <span aria-hidden="true">·</span>
+                {/if}
                 <span class="dream-date">{formatDate(dream.created_at)}<EditedMark editedAt={dream.edited_at} /></span>
             </span>
             {#if reviewCount > 0}
