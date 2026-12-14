@@ -4,14 +4,18 @@
     import { onMount } from 'svelte';
     import { user, permissions } from '../../../lib/auth';
     import { getDreamById } from '../../../lib/supabase/queries';
+    import { getAuthorName } from '../../../lib/supabase/types';
     import { submitReview } from '../../../lib/supabase/mutations';
     import ReviewCard from '../../../components/ReviewCard.svelte';
     import DreamRating from '../../../components/DreamRating.svelte';
     import Toast from '../../../components/Toast.svelte';
     import Tag from '../../../components/Tag.svelte';
+    import EditedMark from '../../../components/EditedMark.svelte';
     import LoginModal from '../../../components/LoginModal.svelte';
+    import DreamEntryModal from '../../../components/DreamEntryModal.svelte';
     
     let showLoginModal = false;
+    let showEditModal = false;
     let pendingRate = false;
     let loginCompletedForRate = false;
     const tagColors = ['#ff6b6b', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3', '#a8e6cf', '#dda0dd', '#98d8c8'];
@@ -124,6 +128,16 @@
         isRatingExpanded = false;
     }
     
+    function openEditModal() {
+        if (!isOwner) return;
+        showEditModal = true;
+    }
+    
+    async function handleEditSuccess() {
+        showSuccessToast('Dream updated! ✨');
+        await loadDream();
+    }
+    
     function goBack() {
         goto('/');
     }
@@ -177,14 +191,22 @@
             <div class="dream-detail">
                 <!-- Dream Content -->
                 <div class="dream-full">
-                    <h1 class="dream-title">{dreamData.title}</h1>
+                    <div class="title-row">
+                        <h1 class="dream-title">{dreamData.title}</h1>
+                        {#if isOwner}
+                            <button class="edit-dream-btn" on:click={openEditModal}>
+                                Edit
+                            </button>
+                        {/if}
+                    </div>
                     <div class="dream-meta">
                         <span class="dream-date">
+                            <span class="dream-author">{getAuthorName(dreamData)}</span> ·
                             {new Date(dreamData.created_at).toLocaleDateString('en-US', { 
                                 year: 'numeric', 
                                 month: 'long', 
                                 day: 'numeric' 
-                            })}
+                            })}<EditedMark editedAt={dreamData.edited_at} />
                         </span>
                         {#if reviews.length > 0}
                             <div class="aggregate-rating">
@@ -257,6 +279,15 @@
     on:close={handleLoginClose}
     on:submit={handleLoginSubmit}
 />
+
+{#if isOwner}
+    <DreamEntryModal
+        bind:show={showEditModal}
+        dream={dreamData}
+        on:close={() => showEditModal = false}
+        on:success={handleEditSuccess}
+    />
+{/if}
 
 <Toast 
     bind:show={showToast}
@@ -371,6 +402,36 @@
         margin: 0 0 var(--spacing) 0;
     }
     
+    .title-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: var(--spacing);
+    }
+    
+    .title-row .dream-title {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .edit-dream-btn {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+        border-radius: var(--rad);
+        font-size: var(--normal);
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+    
+    .edit-dream-btn:hover {
+        background: var(--bg-primary);
+        transform: translateY(-1px);
+    }
+    
     .dream-tags {
         display: flex;
         flex-wrap: wrap;
@@ -398,6 +459,11 @@
     .dream-date {
         color: var(--text-secondary);
         font-size: var(--larger);
+    }
+    
+    .dream-author {
+        font-weight: 600;
+        overflow-wrap: anywhere;
     }
     
     .aggregate-rating {

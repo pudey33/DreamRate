@@ -99,13 +99,9 @@ interface DreamData {
 **Features**:
 - **Placeholder State**: Shows helpful message when no dream is selected
 - **Formatted Date**: Displays human-readable date (e.g., "January 15, 2024")
-- **Star Rating Display**: Visual star representation (★/☆)
-- **Interactive Rating**: Click to edit rating (if not owner)
-- **Owner Controls**: Shows Edit/Delete buttons if current user owns the dream
-- **Action Buttons**:
-  - Edit Dream (owner only)
-  - Share
-  - Delete (owner only)
+- **Interactive Rating**: Click to rate the dream (hidden for the dream's owner)
+
+**Note**: The Edit/Share/Delete buttons were removed because they had no handlers. Editing is done from the dream detail page (`src/routes/dream/[id]/+page.svelte`) via `DreamEntryModal`. This component appears unused by the app today.
 
 **State Management**:
 ```svelte
@@ -151,8 +147,29 @@ $: isOwner = currentUserId && dream?.created_by && currentUserId === dream.creat
 
 **Responsive Design**:
 - Mobile-friendly layout
-- Stacks action buttons vertically on small screens
 - Adjusts meta layout for mobile
+
+---
+
+### EditedMark
+
+**File**: `src/components/EditedMark.svelte`
+
+**Purpose**: Shows a `*` after a dream's or review's date, with a "Last edited <full date and time>" popup on hover or keyboard focus. Renders nothing when the item has never been edited.
+
+**Props**:
+```typescript
+export let editedAt: string | null | undefined = null  // ISO timestamp from edited_at
+export let focusable = true   // set false inside another interactive element (e.g. a button)
+export let align: 'start' | 'end' = 'start'  // 'end' opens the popup toward the left
+```
+
+**Usage**:
+```svelte
+{formatDate(dream.created_at)}<EditedMark editedAt={dream.edited_at} />
+```
+
+Used in `DreamFeedCard`, `DreamSearch` (results), `ReviewCard` and the dream detail page.
 
 ---
 
@@ -160,15 +177,20 @@ $: isOwner = currentUserId && dream?.created_by && currentUserId === dream.creat
 
 **File**: `src/components/DreamEntryModal.svelte`
 
-**Purpose**: Modal dialog for creating and editing dreams.
+**Purpose**: Modal dialog for creating a dream, or editing one when given a `dream` prop.
 
-**Expected Features** (based on project requirements):
-- Rich text editor integration
-- Title input
-- Tag selection/creation
-- Draft saving
-- NSFW toggle
-- Submit/Cancel actions
+**Props**:
+```typescript
+export let show = false
+export let dream: Dream | null = null  // when set, the modal edits this dream
+```
+
+**Events**: `success` (saved), `close`
+
+**Behavior**:
+- Create mode: calls `submitDream`; the form is cleared after saving
+- Edit mode: the form is filled from `dream` each time the modal opens; calls `updateDream`; title/button read "Edit Your Dream" / "Save Changes"
+- Title up to 100 characters, content up to 20,000, up to 5 tags of 20 characters
 
 ---
 

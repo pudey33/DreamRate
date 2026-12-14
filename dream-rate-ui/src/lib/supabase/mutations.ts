@@ -17,10 +17,10 @@ export async function submitDream(title: string, content: string, tags?: string[
   return data as Dream
 }
 
-export async function updateDream(dreamId: number, title: string, story: string): Promise<Dream> {
+export async function updateDream(dreamId: number, title: string, content: string, tags?: string[] | null): Promise<Dream> {
   const { data, error } = await supabase
     .from('dreams')
-    .update({ title, story })
+    .update({ title, content, tags: tags ?? null })
     .eq('id', dreamId)
     .select()
     .single()

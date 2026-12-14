@@ -3,6 +3,8 @@
     import { searchDreams } from '../lib/supabase/queries';
     import { user, permissions } from '../lib/auth';
     import { createEventDispatcher } from 'svelte';
+    import { getAuthorName } from '../lib/supabase/types';
+    import EditedMark from './EditedMark.svelte';
     
     // When true, searching only runs on Enter (no live results while typing)
     export let enterOnly = false;
@@ -52,6 +54,8 @@
                     snippet: snippet,
                     rating: averageRating.toFixed(1),
                     reviewCount: item.reviews?.length || 0,
+                    author: getAuthorName(item),
+                    editedAt: item.edited_at,
                     date: new Date(item.created_at).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -171,7 +175,11 @@
                             </div>
                         </div>
                         <div class="result-snippet">{result.snippet}{result.snippet.length >= 100 ? '...' : ''}</div>
-                        <div class="result-date">{result.date}</div>
+                        <div class="result-byline">
+                            <span class="result-author">{result.author}</span>
+                            <span aria-hidden="true">·</span>
+                            <span class="result-date">{result.date}<EditedMark editedAt={result.editedAt} focusable={false} /></span>
+                        </div>
                     </button>
                 {/each}
             {/if}
@@ -353,11 +361,26 @@
         text-align: left;
     }
     
-    .result-date {
+    .result-byline {
+        display: flex;
+        align-items: baseline;
+        gap: calc(var(--spacing) * 0.5);
         font-size: var(--small);
         color: var(--text-secondary);
         opacity: 0.8;
         text-align: left;
+    }
+    
+    .result-author {
+        font-weight: 600;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .result-date {
+        white-space: nowrap;
     }
     
     @media (max-width: 768px) {

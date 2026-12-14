@@ -44,7 +44,8 @@ export async function getDreamsWithReviews(userId: string | null | undefined, co
     .from('dreams')
     .select(`
       *,
-      reviews (*)
+      profiles (display_name),
+      reviews (*, profiles (display_name))
     `)
 
   if (userId) {
@@ -70,7 +71,8 @@ export async function getDreamById(dreamId: number) {
     .from('dreams')
     .select(`
       *,
-      reviews (*)
+      profiles (display_name),
+      reviews (*, profiles (display_name))
     `)
     .eq('id', dreamId)
     .single()
@@ -85,7 +87,8 @@ export async function getDreamWithReviews(dreamId: number) {
     .from('dreams')
     .select(`
       *,
-      reviews (*)
+      profiles (display_name),
+      reviews (*, profiles (display_name))
     `)
     .eq('id', dreamId)
     .single()
@@ -98,7 +101,7 @@ export async function getDreamWithReviews(dreamId: number) {
 export async function getReviewsForDream(dreamId: number): Promise<Review[]> {
   const { data, error } = await supabase
     .from('reviews')
-    .select('*')
+    .select('*, profiles (display_name)')
     .eq('dream_id', dreamId)
     .order('created_at', { ascending: false })
   
@@ -132,7 +135,8 @@ export async function searchDreams(userId: string | null | undefined, searchQuer
     .from('dreams')
     .select(`
       *,
-      reviews (*)
+      profiles (display_name),
+      reviews (*, profiles (display_name))
     `)
 
   if (userId) {

@@ -33,27 +33,6 @@
         });
     }
     
-    // Function to generate star rating display
-    function getStarRating(rating: number): string {
-        const stars: string[] = [];
-        const fullStars = Math.floor(rating);
-        const hasHalfStar = rating % 1 !== 0;
-        
-        for (let i = 0; i < fullStars; i++) {
-            stars.push('★');
-        }
-        
-        if (hasHalfStar) {
-            stars.push('☆');
-        }
-        
-        while (stars.length < 5) {
-            stars.push('☆');
-        }
-        
-        return stars.join('');
-    }
-    
     // Rating functions
     function toggleRating() {
         // Don't allow rating your own dreams
@@ -139,16 +118,6 @@
                 {/if}
             </div>
         {/if}
-        
-        <div class="dream-actions">
-            {#if isOwner}
-                <button class="action-btn primary">Edit Dream</button>
-            {/if}
-            <button class="action-btn secondary">Share</button>
-            {#if isOwner}
-                <button class="action-btn danger">Delete</button>
-            {/if}
-        </div>
     </div>
 {:else}
     <div class="no-dream-selected">
@@ -255,61 +224,6 @@
         cursor: not-allowed;
     }
     
-    .dream-actions {
-        display: flex;
-        gap: var(--spacing);
-        flex-wrap: wrap;
-        padding-top: calc(var(--spacing) * 2);
-        border-top: 1px solid var(--border-color);
-    }
-    
-    .action-btn {
-        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
-        border: none;
-        border-radius: var(--rad);
-        font-size: var(--normal);
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        min-width: 100px;
-    }
-    
-    .action-btn.primary {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
-    }
-    
-    .action-btn.primary:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-    }
-    
-    .action-btn.secondary {
-        background: var(--bg-tertiary);
-        color: var(--text-primary);
-        border: 1px solid var(--border-color);
-    }
-    
-    .action-btn.secondary:hover {
-        background: var(--bg-secondary);
-        transform: translateY(-1px);
-    }
-    
-    .action-btn.danger {
-        background: #dc3545;
-        color: white;
-    }
-    
-    .action-btn.danger:hover {
-        background: #c82333;
-        transform: translateY(-1px);
-    }
-    
-    .action-btn:active {
-        transform: translateY(0);
-    }
-    
     .no-dream-selected {
         display: flex;
         align-items: center;
@@ -350,14 +264,6 @@
         .dream-meta {
             flex-direction: column;
             align-items: flex-start;
-        }
-        
-        .dream-actions {
-            flex-direction: column;
-        }
-        
-        .action-btn {
-            width: 100%;
         }
     }
 </style>

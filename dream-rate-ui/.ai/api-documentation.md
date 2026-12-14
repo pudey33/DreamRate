@@ -125,6 +125,35 @@ const myReviews = await getUserReviews('user-uuid-here')
 
 ---
 
+### Author display names and edited markers
+
+`getDreamsWithReviews`, `getDreamById`, `getDreamWithReviews` and `searchDreams` embed the author's profile on each dream and on each review:
+
+```typescript
+.select(`
+  *,
+  profiles (display_name),
+  reviews (*, profiles (display_name))
+`)
+```
+
+`getReviewsForDream` embeds it with `.select('*, profiles (display_name)')`. `getUserDreams`, `getRandomDreams` and `getUserReviews` do not embed profiles.
+
+Use `getAuthorName(item)` from `$lib/supabase/types` to display a name. It returns "Anonymous Dreamer" when the profile or name is missing.
+
+```typescript
+import { getAuthorName } from '$lib/supabase/types'
+
+getAuthorName(dream)   // "Maya"
+getAuthorName(review)  // "Anonymous Dreamer" if no profile/name
+```
+
+Both `Dream` and `Review` have an optional `edited_at` (ISO timestamp, `null` if never edited). The `EditedMark` component renders a `*` with a "Last edited <date and time>" popup when it is set.
+
+These embeds need the foreign keys from `dream-rate-api/profiles.sql` (dreams) and `dream-rate-api/review-authors-and-edited-at.sql` (reviews) to exist, or the queries fail.
+
+---
+
 ## Mutations (Write Operations)
 
 ### Dreams
@@ -163,24 +192,25 @@ try {
 
 ---
 
-#### `updateDream(dreamId: number, title: string, story: string): Promise<Dream>`
-Updates an existing dream.
+#### `updateDream(dreamId: number, title: string, content: string, tags?: string[] | null): Promise<Dream>`
+Updates an existing dream. Used by `DreamEntryModal` in edit mode (the Edit button on the dream detail page).
 
 **Parameters**:
 - `dreamId` - The dream's ID
 - `title` - Updated title
-- `story` - Updated content
+- `content` - Updated content
+- `tags` - Updated tags. Omitting it or passing `null` clears the tags, so always pass the full list you want to keep
 
 **Returns**: The updated Dream object
-
-**Note**: There's a naming inconsistency here - the parameter is called `story` but the database field is `content`. This should be fixed for consistency.
 
 **Example**:
 ```typescript
 import { updateDream } from '$lib/supabase/mutations'
 
-const updated = await updateDream(42, 'New Title', 'Updated content...')
+const updated = await updateDream(42, 'New Title', 'Updated content...', ['surreal'])
 ```
+
+**Edited marker**: A database trigger sets `edited_at` whenever a dream changes (see `dream-rate-api/review-authors-and-edited-at.sql`). The client never sends it. Saving with no real changes does not set it.
 
 **RLS**: Only the dream's author can update it (enforced by Row Level Security)
 
@@ -262,6 +292,8 @@ const updated = await updateReview(123, {
   writing_rating: 8
 })
 ```
+
+**Edited marker**: The same database trigger sets `edited_at` on reviews when they change.
 
 **RLS**: Only the review's author can update it
 
@@ -433,9 +465,11 @@ onDestroy(() => {
 ## Known Issues and TODOs
 
 ### Issues
-1. **Naming Inconsistency**: `updateDream()` uses parameter name `story` but database field is `content`
-2. **Random Dreams Performance**: Client-side randomization doesn't scale well
-3. **Missing created_by**: `submitReview()` doesn't include `created_by` field - needs to be added from auth context
+1. **Random Dreams Performance**: Client-side randomization doesn't scale well
+2. **Missing created_by**: `submitReview()` doesn't include `created_by` field - needs to be added from auth context
+3. **Seed data has no author**: The original seed dreams (and their reviews) point at users that don't exist, so the `created_by` foreign keys to `profiles` are `NOT VALID` and those rows show as "Anonymous Dreamer"
+4. **Docs vs code field names**: `Review` in `types.ts` uses `content`, while the examples above and `database-schema.md` use `review`. Check the live column name before relying on either
+5. **Name copy can go stale**: `profiles.display_name` is copied from auth metadata only at sign-up. Name changes must be written to `profiles`
 
 ### TODOs
 - [ ] Add pagination support to all list queries
@@ -458,7 +492,9 @@ const mockDream: Dream = {
   created_by: 'test-user-id',
   title: 'Test Dream',
   content: 'Dream content...',
-  tags: ['test']
+  tags: ['test'],
+  edited_at: null,
+  profiles: { display_name: 'Test User' }
 }
 ```
 

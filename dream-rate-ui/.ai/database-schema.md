@@ -22,6 +22,7 @@ CREATE TABLE dreams (
   tags JSONB,                -- Array of tags like ["scary", "funny", "sexy"]
   is_draft BOOLEAN DEFAULT false,
   is_nsfw BOOLEAN DEFAULT false,
+  edited_at TIMESTAMPTZ,     -- Set by trigger when edited; NULL = never edited
   
   -- Indexes
   INDEX idx_dreams_created_by (created_by),
@@ -105,6 +106,7 @@ CREATE TABLE reviews (
   ethics_rating INTEGER CHECK (ethics_rating IS NULL OR ethics_rating BETWEEN 1 AND 10),
   creativity_rating INTEGER CHECK (creativity_rating IS NULL OR creativity_rating BETWEEN 1 AND 10),
   writing_rating INTEGER CHECK (writing_rating IS NULL OR writing_rating BETWEEN 1 AND 10),
+  edited_at TIMESTAMPTZ,                -- Set by trigger when edited; NULL = never edited
   
   -- Prevent duplicate reviews
   UNIQUE(created_by, dream_id),
@@ -186,20 +188,28 @@ USING (auth.uid()::text = created_by);
 
 Supabase automatically manages the `auth.users` table. You typically extend it with a public `profiles` table.
 
-#### Optional: `profiles` Table
+#### `profiles` Table
+
+Publicly readable mirror of each user's display name (auth metadata isn't readable by other users).
+Full setup (table, RLS, sign-up trigger, backfill, `dreams.created_by` foreign key) is in `dream-rate-api/profiles.sql`.
+Dream queries embed it with `profiles (display_name)`; the UI falls back to "Anonymous Dreamer" via `getAuthorName()`.
+
 ```sql
 CREATE TABLE profiles (
-  id UUID REFERENCES auth.users(id) PRIMARY KEY,
+  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
-  username TEXT UNIQUE,
-  display_name TEXT,
-  avatar_url TEXT,
-  bio TEXT,
-  
-  INDEX idx_profiles_username (username)
+  display_name TEXT  -- 1-50 chars, NULL when the user never set one
 );
 ```
+
+Planned (not yet created): `username`, `avatar_url`, `bio`.
+
+#### Review authors and edited markers
+
+`dream-rate-api/review-authors-and-edited-at.sql` (run after `profiles.sql`):
+- Adds `edited_at` to `dreams` and `reviews`. A `BEFORE UPDATE` trigger (`set_edited_at`) sets it to `NOW()` only when a real column changed, and ignores any value the client sends.
+- Adds a `NOT VALID` foreign key `reviews.created_by -> profiles.id` so review queries can embed `profiles (display_name)`.
 
 #### TypeScript Interface (if using profiles)
 ```typescript
