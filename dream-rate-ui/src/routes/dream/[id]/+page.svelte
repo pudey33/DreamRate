@@ -10,6 +10,7 @@
     import DreamRating from '../../../components/DreamRating.svelte';
     import Toast from '../../../components/Toast.svelte';
     import Tag from '../../../components/Tag.svelte';
+    import EditedMark from '../../../components/EditedMark.svelte';
     import LoginModal from '../../../components/LoginModal.svelte';
     import DreamEntryModal from '../../../components/DreamEntryModal.svelte';
     
@@ -205,7 +206,7 @@
                                 year: 'numeric', 
                                 month: 'long', 
                                 day: 'numeric' 
-                            })}
+                            })}<EditedMark editedAt={dreamData.edited_at} />
                         </span>
                         {#if reviews.length > 0}
                             <div class="aggregate-rating">

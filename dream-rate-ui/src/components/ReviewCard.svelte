@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { getAuthorName } from '../lib/supabase/types';
     import type { Review } from '../lib/supabase/types';
+    import EditedMark from './EditedMark.svelte';
     
     export let review: Review;
     export let compact: boolean = false;
@@ -51,7 +53,9 @@
             </div>
         </div>
         <div class="review-date">
-            {formatDate(review.created_at)}
+            <span class="review-author">{getAuthorName(review)}</span>
+            <span aria-hidden="true">·</span>
+            <span class="review-when">{formatDate(review.created_at)}<EditedMark editedAt={review.edited_at} align="end" /></span>
         </div>
     </div>
     
@@ -125,9 +129,20 @@
     }
     
     .review-date {
+        display: flex;
+        align-items: baseline;
+        gap: calc(var(--spacing) / 2);
+        min-width: 0;
         font-size: var(--smaller);
         color: var(--text-muted);
         white-space: nowrap;
+    }
+    
+    .review-author {
+        font-weight: 600;
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     
     .review-content {
@@ -150,6 +165,12 @@
     @media (max-width: 768px) {
         .review-header {
             flex-direction: column;
+        }
+        
+        /* The date sits at the left edge when the header stacks, so grow the popup rightwards */
+        .review-date :global(.edited-mark.align-end .edited-popup) {
+            left: 0;
+            right: auto;
         }
         
         .additional-ratings {

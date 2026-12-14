@@ -6,6 +6,7 @@ export interface Dream {
   title: string
   content: string // Changed from 'story' to 'content' to match database schema
   tags?: string[] | null // JSONB tags column
+  edited_at?: string | null // Set by a database trigger when the dream is edited; null if never edited
   profiles?: { display_name: string | null } | null // Embedded author profile (when queried with profiles(display_name))
 }
 
@@ -26,4 +27,6 @@ export interface Review {
   ethics_rating: number | null
   creativity_rating: number | null
   writing_rating: number | null
+  edited_at?: string | null // Set by a database trigger when the review is edited; null if never edited
+  profiles?: { display_name: string | null } | null // Embedded reviewer profile (when queried with profiles(display_name))
 }

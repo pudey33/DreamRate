@@ -4,6 +4,7 @@
     import { user, permissions } from '../lib/auth';
     import { createEventDispatcher } from 'svelte';
     import { getAuthorName } from '../lib/supabase/types';
+    import EditedMark from './EditedMark.svelte';
     
     // When true, searching only runs on Enter (no live results while typing)
     export let enterOnly = false;
@@ -54,6 +55,7 @@
                     rating: averageRating.toFixed(1),
                     reviewCount: item.reviews?.length || 0,
                     author: getAuthorName(item),
+                    editedAt: item.edited_at,
                     date: new Date(item.created_at).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -176,7 +178,7 @@
                         <div class="result-byline">
                             <span class="result-author">{result.author}</span>
                             <span aria-hidden="true">·</span>
-                            <span class="result-date">{result.date}</span>
+                            <span class="result-date">{result.date}<EditedMark editedAt={result.editedAt} focusable={false} /></span>
                         </div>
                     </button>
                 {/each}

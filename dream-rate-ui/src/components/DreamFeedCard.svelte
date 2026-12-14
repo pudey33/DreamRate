@@ -2,6 +2,7 @@
     import { goto } from '$app/navigation';
     import Tag from './Tag.svelte';
     import ReviewCard from './ReviewCard.svelte';
+    import EditedMark from './EditedMark.svelte';
     import { getAuthorName } from '../lib/supabase/types';
     import type { Dream } from '../lib/supabase/types';
     
@@ -64,7 +65,7 @@
             <span class="dream-byline">
                 <span class="dream-author">{getAuthorName(dream)}</span>
                 <span aria-hidden="true">·</span>
-                <span class="dream-date">{formatDate(dream.created_at)}</span>
+                <span class="dream-date">{formatDate(dream.created_at)}<EditedMark editedAt={dream.edited_at} /></span>
             </span>
             {#if reviewCount > 0}
                 <div class="aggregate-rating">
