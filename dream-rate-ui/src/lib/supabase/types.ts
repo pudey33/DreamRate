@@ -6,6 +6,14 @@ export interface Dream {
   title: string
   content: string // Changed from 'story' to 'content' to match database schema
   tags?: string[] | null // JSONB tags column
+  profiles?: { display_name: string | null } | null // Embedded author profile (when queried with profiles(display_name))
+}
+
+export const ANONYMOUS_AUTHOR = 'Anonymous Dreamer'
+
+// Display name for a dream's author, falling back when the profile or name is missing
+export function getAuthorName(dream: { profiles?: { display_name: string | null } | null } | null | undefined): string {
+  return dream?.profiles?.display_name?.trim() || ANONYMOUS_AUTHOR
 }
 
 export interface Review {

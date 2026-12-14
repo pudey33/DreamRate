@@ -44,6 +44,7 @@ export async function getDreamsWithReviews(userId: string | null | undefined, co
     .from('dreams')
     .select(`
       *,
+      profiles (display_name),
       reviews (*)
     `)
 
@@ -70,6 +71,7 @@ export async function getDreamById(dreamId: number) {
     .from('dreams')
     .select(`
       *,
+      profiles (display_name),
       reviews (*)
     `)
     .eq('id', dreamId)
@@ -132,6 +134,7 @@ export async function searchDreams(userId: string | null | undefined, searchQuer
     .from('dreams')
     .select(`
       *,
+      profiles (display_name),
       reviews (*)
     `)
 

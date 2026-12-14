@@ -2,6 +2,7 @@
     import { goto } from '$app/navigation';
     import Tag from './Tag.svelte';
     import ReviewCard from './ReviewCard.svelte';
+    import { getAuthorName } from '../lib/supabase/types';
     import type { Dream } from '../lib/supabase/types';
     
     export let dream: Dream;
@@ -60,7 +61,11 @@
     <div class="card-header">
         <h2 class="dream-title">{dream.title}</h2>
         <div class="dream-meta">
-            <span class="dream-date">{formatDate(dream.created_at)}</span>
+            <span class="dream-byline">
+                <span class="dream-author">{getAuthorName(dream)}</span>
+                <span aria-hidden="true">·</span>
+                <span class="dream-date">{formatDate(dream.created_at)}</span>
+            </span>
             {#if reviewCount > 0}
                 <div class="aggregate-rating">
                     <span class="stars">{getStarRating(averageRating)}</span>
@@ -146,9 +151,26 @@
         gap: var(--spacing);
     }
     
+    .dream-byline {
+        display: flex;
+        align-items: baseline;
+        gap: calc(var(--spacing) / 2);
+        min-width: 0;
+        color: var(--text-secondary);
+    }
+    
+    .dream-author {
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 200px;
+    }
+    
     .dream-date {
         font-size: var(--normal);
         color: var(--text-secondary);
+        white-space: nowrap;
     }
     
     .aggregate-rating {

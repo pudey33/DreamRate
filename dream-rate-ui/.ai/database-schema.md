@@ -186,20 +186,22 @@ USING (auth.uid()::text = created_by);
 
 Supabase automatically manages the `auth.users` table. You typically extend it with a public `profiles` table.
 
-#### Optional: `profiles` Table
+#### `profiles` Table
+
+Publicly readable mirror of each user's display name (auth metadata isn't readable by other users).
+Full setup (table, RLS, sign-up trigger, backfill, `dreams.created_by` foreign key) is in `dream-rate-api/profiles.sql`.
+Dream queries embed it with `profiles (display_name)`; the UI falls back to "Anonymous Dreamer" via `getAuthorName()`.
+
 ```sql
 CREATE TABLE profiles (
-  id UUID REFERENCES auth.users(id) PRIMARY KEY,
+  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
-  username TEXT UNIQUE,
-  display_name TEXT,
-  avatar_url TEXT,
-  bio TEXT,
-  
-  INDEX idx_profiles_username (username)
+  display_name TEXT  -- 1-50 chars, NULL when the user never set one
 );
 ```
+
+Planned (not yet created): `username`, `avatar_url`, `bio`.
 
 #### TypeScript Interface (if using profiles)
 ```typescript

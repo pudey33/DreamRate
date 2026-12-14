@@ -4,17 +4,18 @@
     import { onMount } from 'svelte';
     import { user, permissions } from '../../../lib/auth';
     import { getDreamById } from '../../../lib/supabase/queries';
+    import { getAuthorName } from '../../../lib/supabase/types';
     import { submitReview } from '../../../lib/supabase/mutations';
     import ReviewCard from '../../../components/ReviewCard.svelte';
     import DreamRating from '../../../components/DreamRating.svelte';
     import Toast from '../../../components/Toast.svelte';
     import Tag from '../../../components/Tag.svelte';
     import LoginModal from '../../../components/LoginModal.svelte';
-    
     import DreamEntryModal from '../../../components/DreamEntryModal.svelte';
+    
     let showLoginModal = false;
-    let pendingRate = false;
     let showEditModal = false;
+    let pendingRate = false;
     let loginCompletedForRate = false;
     const tagColors = ['#ff6b6b', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3', '#a8e6cf', '#dda0dd', '#98d8c8'];
     $: tags = dreamData?.tags && Array.isArray(dreamData.tags)
@@ -126,7 +127,6 @@
         isRatingExpanded = false;
     }
     
-    function goBack() {
     function openEditModal() {
         if (!isOwner) return;
         showEditModal = true;
@@ -137,6 +137,7 @@
         await loadDream();
     }
     
+    function goBack() {
         goto('/');
     }
     
@@ -199,6 +200,7 @@
                     </div>
                     <div class="dream-meta">
                         <span class="dream-date">
+                            <span class="dream-author">{getAuthorName(dreamData)}</span> ·
                             {new Date(dreamData.created_at).toLocaleDateString('en-US', { 
                                 year: 'numeric', 
                                 month: 'long', 
@@ -277,8 +279,6 @@
     on:submit={handleLoginSubmit}
 />
 
-<Toast 
-    bind:show={showToast}
 {#if isOwner}
     <DreamEntryModal
         bind:show={showEditModal}
@@ -288,6 +288,8 @@
     />
 {/if}
 
+<Toast 
+    bind:show={showToast}
     message={toastMessage}
     type={toastType}
     on:dismiss={handleToastDismiss}
@@ -399,8 +401,6 @@
         margin: 0 0 var(--spacing) 0;
     }
     
-    .dream-tags {
-        display: flex;
     .title-row {
         display: flex;
         justify-content: space-between;
@@ -431,6 +431,8 @@
         transform: translateY(-1px);
     }
     
+    .dream-tags {
+        display: flex;
         flex-wrap: wrap;
         gap: calc(var(--spacing) / 2);
         margin-bottom: calc(var(--spacing) * 2);
@@ -456,6 +458,11 @@
     .dream-date {
         color: var(--text-secondary);
         font-size: var(--larger);
+    }
+    
+    .dream-author {
+        font-weight: 600;
+        overflow-wrap: anywhere;
     }
     
     .aggregate-rating {
