@@ -27,6 +27,7 @@ export interface Review {
   ethics_rating: number | null
   creativity_rating: number | null
   writing_rating: number | null
+  interpretation?: string | null // Optional reviewer interpretation of the dream (max 2000 chars); null if none
   edited_at?: string | null // Set by a database trigger when the review is edited; null if never edited
   profiles?: { display_name: string | null } | null // Embedded reviewer profile (when queried with profiles(display_name))
 }

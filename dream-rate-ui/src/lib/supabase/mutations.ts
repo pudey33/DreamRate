@@ -42,6 +42,7 @@ export async function deleteDream(dreamId: number): Promise<void> {
 export async function submitReview(reviewData: {
   dream_id: number
   content: string
+  interpretation?: string | null
   overall_rating: number
   ethics_rating: number | null
   creativity_rating: number | null

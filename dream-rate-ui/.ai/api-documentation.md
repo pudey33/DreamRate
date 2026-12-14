@@ -243,6 +243,7 @@ Creates a new review for a dream.
 **Parameters** (as object):
 - `dream_id` - ID of the dream being reviewed
 - `review` - Text review/comment
+- `interpretation` - Optional reviewer interpretation of the dream (max 2000 characters). Pass `null` or omit it for none
 - `overall_rating` - Required rating (1-10)
 - `ethics_rating` - Optional ethics rating (1-10)
 - `creativity_rating` - Optional creativity rating (1-10)

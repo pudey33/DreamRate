@@ -62,6 +62,15 @@
     <div class="review-content" class:truncated={compact}>
         <p>{review.content}</p>
     </div>
+    
+    {#if review.interpretation}
+        <div class="interpretation">
+            <div class="interpretation-label">Interpretation</div>
+            <div class="review-content" class:truncated={compact}>
+                <p>{review.interpretation}</p>
+            </div>
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -152,6 +161,23 @@
     
     .review-content p {
         margin: 0;
+    }
+    
+    .interpretation .review-content p {
+        white-space: pre-wrap;
+    }
+    
+    .interpretation {
+        margin-top: var(--spacing);
+        padding-top: var(--spacing);
+        border-top: 1px dashed var(--border-color);
+    }
+    
+    .interpretation-label {
+        font-size: var(--smaller);
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: calc(var(--spacing) / 4);
     }
     
     .review-content.truncated p {
