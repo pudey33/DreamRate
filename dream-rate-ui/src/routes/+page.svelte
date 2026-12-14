@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import DreamFeedCard from '../components/DreamFeedCard.svelte';
     import DreamSearch from '../components/DreamSearch.svelte';
     import LoginModal from '../components/LoginModal.svelte';
@@ -6,7 +7,7 @@
     import Sidebar from '../components/Sidebar.svelte';
     import Toast from '../components/Toast.svelte';
     import { user, auth, loading as authLoading, permissions } from '../lib/auth';
-    import { getDreamsWithReviews } from '../lib/supabase/queries';
+    import { getShuffledDreamIds, getDreamsByIds } from '../lib/supabase/queries';
     import type { Dream } from '../lib/supabase/types';
     
     const taglines = [
@@ -38,6 +39,19 @@
     let loading = true;
     let error: string | null = null;
     let lastFetchedForUser: string | null | undefined = undefined;
+    
+    // Infinite scroll: a shuffled list of every dream ID, loaded PAGE_SIZE at a time
+    const PAGE_SIZE = 10;
+    let shuffledIds: number[] = [];
+    let nextIndex = 0;
+    let loadingMore = false;
+    let loadMoreError = false;
+    let feedGeneration = 0; // bumped on every reset so late responses from an old feed are ignored
+    let feedEl: HTMLElement | undefined;
+    let sentinelEl: HTMLElement | undefined;
+    let observer: IntersectionObserver | undefined;
+    
+    $: hasMore = nextIndex < shuffledIds.length;
     
     // Sidebar event handlers
     function handleSidebarLogout() {
@@ -139,32 +153,96 @@
         };
     }
     
-    // Fetch random dreams with reviews from Supabase
+    function toFeedItem(item: any) {
+        return {
+            dream: item,
+            reviews: item.reviews || [],
+            reviewCount: item.reviews?.length || 0,
+            averageRating: item.reviews?.length > 0
+                ? item.reviews.reduce((sum: number, r: any) => sum + r.overall_rating, 0) / item.reviews.length
+                : 0
+        };
+    }
+    
+    // Load the next page of the shuffled feed. Safe to call repeatedly (e.g. from the scroll observer).
+    async function loadMoreDreams() {
+        if (loading || loadingMore || !hasMore) return;
+        
+        const generation = feedGeneration;
+        const batch = shuffledIds.slice(nextIndex, nextIndex + PAGE_SIZE);
+        loadingMore = true;
+        loadMoreError = false;
+        
+        try {
+            const dreams = await getDreamsByIds(batch);
+            if (generation !== feedGeneration) return; // the feed was reset while this was loading
+            transformedDreams = [...transformedDreams, ...dreams.map(toFeedItem)];
+            nextIndex += batch.length;
+        } catch (err) {
+            if (generation !== feedGeneration) return;
+            console.error('Error loading more dreams:', err);
+            loadMoreError = true;
+        } finally {
+            if (generation === feedGeneration) loadingMore = false;
+        }
+    }
+    
+    // (Re)start the feed: shuffle all dream IDs, then load the first page
     async function fetchRandomDreams() {
         if (!$permissions.canViewDreams) return;
         
+        const generation = ++feedGeneration;
         loading = true;
+        loadingMore = false;
+        loadMoreError = false;
         error = null;
         
         try {
-            const dreamsWithReviews = await getDreamsWithReviews($user?.id ?? null, 10);
-            if (dreamsWithReviews) {
-                transformedDreams = dreamsWithReviews.map((item: any) => ({
-                    dream: item,
-                    reviews: item.reviews || [],
-                    reviewCount: item.reviews?.length || 0,
-                    averageRating: item.reviews?.length > 0
-                        ? item.reviews.reduce((sum: number, r: any) => sum + r.overall_rating, 0) / item.reviews.length
-                        : 0
-                }));
-            }
+            const ids = await getShuffledDreamIds($user?.id ?? null);
+            if (generation !== feedGeneration) return;
+            
+            const firstBatch = ids.slice(0, PAGE_SIZE);
+            const dreams = await getDreamsByIds(firstBatch);
+            if (generation !== feedGeneration) return;
+            
+            shuffledIds = ids;
+            nextIndex = firstBatch.length;
+            transformedDreams = dreams.map(toFeedItem);
         } catch (err) {
+            if (generation !== feedGeneration) return;
             console.error('Error fetching dreams:', err);
             error = 'Failed to load dreams. Please try again.';
         } finally {
-            loading = false;
+            if (generation === feedGeneration) loading = false;
         }
     }
+    
+    // Watch the sentinel at the bottom of the feed; when it scrolls into view, load the next page.
+    // The root is the scrolling feed container, and rootMargin starts loading a bit early.
+    function connectObserver(feed: HTMLElement | undefined, sentinel: HTMLElement | undefined) {
+        observer?.disconnect();
+        observer = undefined;
+        if (!feed || !sentinel || typeof IntersectionObserver === 'undefined') return;
+        
+        observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) loadMoreDreams();
+            },
+            { root: feed, rootMargin: '0px 0px 400px 0px' }
+        );
+        observer.observe(sentinel);
+    }
+    
+    $: connectObserver(feedEl, sentinelEl);
+    
+    // A short first page may not fill the screen, which would leave the sentinel visible and never
+    // re-fire. After each page lands, load another if the sentinel is still in view.
+    $: if (observer && sentinelEl && !loading && !loadingMore && !loadMoreError && hasMore) {
+        observer.unobserve(sentinelEl);
+        observer.observe(sentinelEl);
+    }
+    
+    onDestroy(() => observer?.disconnect());
     
     // Load dreams once auth state resolves and re-fetch if user logs in or out
     $: if (!$authLoading) {
@@ -239,7 +317,7 @@
                     <p>Be the first to share a dream with the community!</p>
                 </div>
             {:else}
-                <div class="dreams-feed">
+                <div class="dreams-feed" bind:this={feedEl}>
                     <div class="feed-header">
                         <h2>Dream Rater</h2>
                         <p>{tagline}</p>
@@ -261,6 +339,17 @@
                                 averageRating={item.averageRating}
                             />
                         {/each}
+                    </div>
+                    
+                    <div class="feed-footer" bind:this={sentinelEl}>
+                        {#if loadingMore}
+                            <div class="loading-spinner small" role="status" aria-label="Loading more dreams"></div>
+                        {:else if loadMoreError}
+                            <p>Couldn't load more dreams.</p>
+                            <button class="retry-btn" on:click={loadMoreDreams}>Try Again</button>
+                        {:else if !hasMore}
+                            <p>You've reached the end of the dreams. 💤</p>
+                        {/if}
                     </div>
                 </div>
             {/if}
@@ -479,6 +568,30 @@
         display: flex;
         flex-direction: column;
         gap: calc(var(--spacing) * 3);
+    }
+    
+    .feed-footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--spacing);
+        min-height: 80px;
+        padding: calc(var(--spacing) * 2) 0;
+        color: var(--text-muted);
+        text-align: center;
+    }
+    
+    .feed-footer p {
+        margin: 0;
+        font-size: var(--normal);
+    }
+    
+    .loading-spinner.small {
+        width: 28px;
+        height: 28px;
+        border-width: 3px;
+        margin-bottom: 0;
     }
     
     /* Mobile-only controls are hidden on desktop */

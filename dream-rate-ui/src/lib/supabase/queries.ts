@@ -48,6 +48,55 @@ export async function getRandomDreams(userId: string | null | undefined, count: 
   return data as Dream[]
 }
 
+// Infinite-scroll feed, step 1: a freshly shuffled list of every visible dream ID (other users' dreams only).
+// IDs are just numbers, so this stays cheap. Keep the list and page through it with getDreamsByIds,
+// which guarantees no duplicates across pages. Supabase caps a response at 1000 rows by default,
+// so page through the IDs in chunks.
+export async function getShuffledDreamIds(userId: string | null | undefined): Promise<number[]> {
+  const pageSize = 1000
+  const ids: number[] = []
+
+  for (let from = 0; ; from += pageSize) {
+    let query = supabase
+      .from('dreams')
+      .select('id')
+      .order('id', { ascending: true }) // stable order so chunks don't overlap or skip rows
+      .range(from, from + pageSize - 1)
+
+    if (userId) {
+      query = query.neq('created_by', userId)
+    }
+
+    const { data, error } = await query
+    if (error) throw error
+
+    ids.push(...(data ?? []).map((row: { id: number }) => row.id))
+    if (!data || data.length < pageSize) break
+  }
+
+  return shuffle(ids)
+}
+
+// Infinite-scroll feed, step 2: load the dreams (with reviews and author names) for a batch of IDs.
+// The result is returned in the same order as `ids`; dreams deleted since the ID list was loaded are skipped.
+export async function getDreamsByIds(ids: number[]) {
+  if (ids.length === 0) return []
+
+  const { data, error } = await supabase
+    .from('dreams')
+    .select(`
+      *,
+      profiles (display_name),
+      reviews (*, profiles (display_name))
+    `)
+    .in('id', ids)
+
+  if (error) throw error
+
+  const byId = new Map((data ?? []).map((dream: { id: number }) => [dream.id, dream]))
+  return ids.map((id) => byId.get(id)).filter((dream): dream is NonNullable<typeof dream> => dream !== undefined)
+}
+
 // Get dreams with their reviews for feed display
 export async function getDreamsWithReviews(userId: string | null | undefined, count: number) {
   let query = supabase

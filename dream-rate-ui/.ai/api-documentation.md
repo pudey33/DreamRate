@@ -125,6 +125,26 @@ const myReviews = await getUserReviews('user-uuid-here')
 
 ---
 
+### Homepage infinite scroll
+
+The homepage feed is paged with two queries instead of `getDreamsWithReviews` (which is no longer used by the homepage):
+
+#### `getShuffledDreamIds(userId): Promise<number[]>`
+Returns the IDs of every dream by other users (all dreams for guests), freshly shuffled with Fisher-Yates. IDs are fetched in chunks of 1000 because Supabase caps responses at 1000 rows.
+
+#### `getDreamsByIds(ids: number[])`
+Loads dreams with their reviews and author/reviewer names for a batch of IDs, returned in the same order as `ids`. Dreams deleted since the ID list was loaded are skipped.
+
+```typescript
+const ids = await getShuffledDreamIds(user?.id)   // once per feed load
+const page1 = await getDreamsByIds(ids.slice(0, 10))
+const page2 = await getDreamsByIds(ids.slice(10, 20)) // no duplicates across pages
+```
+
+The page keeps the ID list in memory and loads the next 10 when a sentinel at the bottom of the feed scrolls into view (`IntersectionObserver`). The feed resets on login/logout and after posting a dream.
+
+---
+
 ### Author display names and edited markers
 
 `getDreamsWithReviews`, `getDreamById`, `getDreamWithReviews` and `searchDreams` embed the author's profile on each dream and on each review:
